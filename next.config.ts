@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  experimental: { proxyTimeout: 120000 },
+  experimental: { proxyTimeout: 180000 },
   async rewrites() {
     return [
       {

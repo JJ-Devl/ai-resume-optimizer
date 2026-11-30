@@ -27,6 +27,8 @@ function responseBody(overrides = {}) {
             type: "output_text",
             text: JSON.stringify({
               ...polished,
+              coverLetter:
+                "Dear Hiring Team,\n\nMy reporting experience fits this role.\n\nSincerely,\nSample Candidate",
               companyName: "Northstar",
               jobTitle: "Analyst",
             }),
@@ -145,6 +147,7 @@ test("Astra contract and multipart optimization without paid requests", async (t
         assert.equal(saved[0].input.companyName, "Manual company");
         assert.equal(saved[0].input.jobTitle, "Manual title");
         assert.match(saved[0].original.text, /Prepared weekly reports/);
+        assert.match(body.optimized.coverLetter, /My reporting experience/);
         assert.equal(body.optimized.companyName, "Northstar");
         assert.equal(body.optimized.jobTitle, "Analyst");
         assert.equal(body.optimized.model, "gpt-6-astra");

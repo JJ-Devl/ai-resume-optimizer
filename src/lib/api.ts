@@ -24,7 +24,7 @@ export async function apiRequest<T>(
   const timer = setTimeout(
     () => controller.abort(),
     path === "optimizations" || path.endsWith("/documents")
-      ? 120000
+      ? 180000
       : path === "documents/preview"
         ? 30000
         : 8000,
@@ -118,5 +118,11 @@ export function setApplicationApplied(id: string, applied: boolean) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ applied }),
     },
+  );
+}
+
+export function getCoverLetterDownload(id: string, format: "docx" | "pdf") {
+  return apiRequest<{ url: string; expiresAt: string }>(
+    "optimizations/" + encodeURIComponent(id) + "/cover-letter/" + format,
   );
 }

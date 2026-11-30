@@ -29,6 +29,25 @@ export function OptimizationPreview({
       <pre tabIndex={0} aria-label="Optimized resume text">
         {result.resumeText}
       </pre>
+      {result.coverLetter && (
+        <section aria-label="Cover letter">
+          <h3>Your tailored cover letter</h3>
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(result.coverLetter || "");
+                setCopyStatus("Cover letter copied.");
+              } catch {
+                setCopyStatus("Select and copy the cover letter below.");
+              }
+            }}
+          >
+            Copy cover letter
+          </button>
+          <pre tabIndex={0}>{result.coverLetter}</pre>
+        </section>
+      )}
       <details>
         <summary>Changes and added skills</summary>
         <ul>

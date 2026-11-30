@@ -158,6 +158,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         jobUrl: input.jobUrl || null,
         resume: optimized.resume as Prisma.InputJsonValue,
         resumeText: optimized.resumeText,
+        coverLetter: optimized.coverLetter || null,
         changes: optimized.changes,
         skillsAdded: optimized.skillsAdded,
         model: optimized.model,
@@ -217,6 +218,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       optimized: {
         resume: row.resume,
         resumeText: row.resumeText,
+        coverLetter: row.coverLetter,
         changes: row.changes,
         skillsAdded: row.skillsAdded,
         model: row.model,

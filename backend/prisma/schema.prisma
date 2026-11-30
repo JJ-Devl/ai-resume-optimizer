@@ -35,6 +35,7 @@ model Application {
   jobUrl         String?  @map("job_url")
   schemaVersion  Int      @default(1) @map("schema_version")
   resume         Json
+  coverLetter String? @map("cover_letter")
   resumeText     String   @map("resume_text")
   changes        Json
   skillsAdded    Json     @map("skills_added")
@@ -63,6 +64,8 @@ model DocumentExport {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   state String @default("pending")
   templateVersion String @map("template_version")
+  coverDocxKey String? @unique @map("cover_docx_key")
+  coverPdfKey String? @unique @map("cover_pdf_key")
   docxKey String @unique @map("docx_key")
   pdfKey String @unique @map("pdf_key")
 
