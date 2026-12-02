@@ -14,7 +14,10 @@ test("server prompt supports public default and private overrides", () => {
     writeFileSync(local, "Private test preferences.");
     const loaded = loadResumePrompt("", root);
     assert(loaded.startsWith("Private test preferences."));
-    assert(loaded.includes("Return resume, changes and skillsAdded"));
+    assert(
+      loaded.includes("resume, changes and skillsAdded") &&
+        loaded.includes("coverLetter string"),
+    );
     writeFileSync(local, "Updated private preferences.");
     assert(
       loadResumePrompt("", root).startsWith("Updated private preferences."),

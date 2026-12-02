@@ -58,13 +58,16 @@ test("Word and converted PDF preserve sections, accents and long flowing content
           "EXPERIENCE",
           "CERTIFICATIONS & AWARDS",
           "Second Place, Company Hackathon",
-          "2025",
+          "2023 - 2025",
         ]) {
           assert(word.includes(text));
           assert(pdf.text.includes(text), "PDF lost expected resume text");
         }
         assert.equal(word.includes("EDUCATION"), false);
-        assert(word.indexOf("Personal Information") < word.indexOf("PROFESSIONAL SUMMARY"));
+        assert(
+          word.indexOf("Personal Information") <
+            word.indexOf("PROFESSIONAL SUMMARY"),
+        );
         if (name === "long") {
           assert(pdf.total > 1);
           assert(pdf.text.includes("END OF RESUME"));
@@ -80,4 +83,37 @@ test("Word and converted PDF preserve sections, accents and long flowing content
       }
     });
   }
+});
+
+test("cover letter Word and PDF preserve paragraphs and evidence", async () => {
+  const text = `Dear Hiring Team,
+
+My reporting experience matches your analyst role. I prepared weekly reports and validated results with stakeholders.
+
+I would welcome a discussion of your reporting needs.
+
+Sincerely,
+Sample Candidate`;
+  const files = await new ResumeRenderer().render(output.resume, text);
+  const word = (await mammoth.extractRawText({ buffer: files.docx })).value;
+  assert(word.includes("Dear Hiring Team"));
+  assert(word.includes("I prepared weekly reports"));
+  assert(!word.includes("PROFESSIONAL SUMMARY"));
+  const parser = new PDFParse({ data: files.pdf });
+  try {
+    const pdf = await parser.getText();
+    assert(pdf.text.includes("I prepared weekly reports"));
+    assert.equal(pdf.total, 1);
+  } finally {
+    await parser.destroy();
+  }
+});
+test("cover letter Word builder preserves plain-text paragraphs independently of PDF conversion", async () => {
+  const { buildCoverLetterDocx } = require("../dist/exports/resume-renderer");
+  const text = "Dear Hiring Team," + String.fromCharCode(10, 10) + "My reporting experience fits your analyst role.";
+  const bytes = await buildCoverLetterDocx(text);
+  const word = (await mammoth.extractRawText({ buffer: bytes })).value;
+  assert(word.includes("Dear Hiring Team,"));
+  assert(word.includes("My reporting experience fits your analyst role."));
+  assert(!word.includes("PROFESSIONAL SUMMARY"));
 });

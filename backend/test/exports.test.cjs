@@ -49,6 +49,7 @@ test("document manifests, replacement, retries and deletion stay consistent", as
     const removed = [];
     const storage = app.get(StorageService);
     storage.assertConfigured = () => {};
+    let coverUploadFailure = false;
     let uploadFailure = false,
       removeFailure = false,
       renderFailure = false,
@@ -56,6 +57,8 @@ test("document manifests, replacement, retries and deletion stay consistent", as
     storage.upload = async (key, body, format) => {
       if (uploadFailure && format === "pdf")
         throw Error("private upstream details");
+      if (coverUploadFailure && key.endsWith("/cover-letter.pdf"))
+        throw Error("Cover upload failed");
       files.set(key, body);
     };
     storage.remove = async (key) => {
@@ -90,6 +93,8 @@ test("document manifests, replacement, retries and deletion stay consistent", as
       { jobDescription: "Company: Example\nRole: Engineer" },
       {
         ...parseResumeOutput(JSON.stringify(output)),
+        coverLetter:
+          "Dear Hiring Team,\n\nMy reporting experience fits your role.\n\nSincerely,\nSample Candidate",
         model: "test-model",
         usage: { inputTokens: 1, outputTokens: 1, reasoningTokens: 0 },
       },
@@ -111,7 +116,7 @@ test("document manifests, replacement, retries and deletion stay consistent", as
         );
         assert.equal(response.headers.get("cache-control"), "no-store");
         assert.equal((await response.json()).documents.status, "ready");
-        assert.equal(files.size, 2);
+        assert.equal(files.size, 4);
         assert.equal(
           (
             await db.prisma.documentExport.findMany({
@@ -121,6 +126,22 @@ test("document manifests, replacement, retries and deletion stay consistent", as
           1,
         );
         assert.equal((await request("GET", "/documents/pdf")).status, 200);
+        assert.equal((await request("GET", "/cover-letter/pdf")).status, 200);
+        assert.equal((await request("GET", "/cover-letter/docx")).status, 200);
+      },
+    );
+    await t.test(
+      "failed final cover-letter upload preserves the active four-file set",
+      async () => {
+        const before = [...files.keys()];
+        coverUploadFailure = true;
+        try {
+          assert.equal((await request("POST")).status, 503);
+          assert.deepEqual([...files.keys()], before);
+          assert.equal((await detail()).documents.status, "ready");
+        } finally {
+          coverUploadFailure = false;
+        }
       },
     );
     let firstKeys = [...files.keys()];
@@ -135,11 +156,11 @@ test("document manifests, replacement, retries and deletion stay consistent", as
           false,
         );
         assert.equal((await detail()).documents.status, "ready");
-        assert.equal(files.size, 2);
+        assert.equal(files.size, 4);
         assert.deepEqual([...files.keys()], firstKeys);
         uploadFailure = false;
         assert.equal((await request("POST")).status, 201);
-        assert.equal(files.size, 2);
+        assert.equal(files.size, 4);
         assert(firstKeys.every((key) => !files.has(key)));
       },
     );
@@ -169,11 +190,11 @@ test("document manifests, replacement, retries and deletion stay consistent", as
         removeFailure = true;
         assert.equal((await request("POST")).status, 503);
         assert((await repo.tracked(id)).length > 0);
-        assert(files.size > 2);
+        assert(files.size > 4);
         uploadFailure = false;
         removeFailure = false;
         assert.equal((await request("POST")).status, 201);
-        assert.equal(files.size, 2);
+        assert.equal(files.size, 4);
         assert.equal((await repo.tracked(id)).length, 0);
       },
     );
@@ -201,7 +222,7 @@ test("document manifests, replacement, retries and deletion stay consistent", as
           data: { documentLeaseUntil: new Date(0) },
         });
         assert.equal((await request("POST")).status, 201);
-        assert.equal(files.size, 2);
+        assert.equal(files.size, 4);
         assert(!files.has(batch.docxKey));
       },
     );
@@ -211,7 +232,7 @@ test("document manifests, replacement, retries and deletion stay consistent", as
         renderFailure = true;
         assert.equal((await request("POST")).status, 503);
         renderFailure = false;
-        assert.equal(files.size, 2);
+        assert.equal(files.size, 4);
         assert.equal(
           (await detail()).optimized.resumeText.includes("Second Place"),
           true,

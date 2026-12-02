@@ -11,7 +11,8 @@ test("structured content renders one combined certification/award section and om
   assert.deepEqual(result.resume, output.resume);
   assert.match(result.resumeText, /CERTIFICATIONS & AWARDS/);
   assert.match(result.resumeText, /Second Place, Company Hackathon/);
-  assert.match(result.resumeText, /Expires: 2025/);
+  assert.match(result.resumeText, /2023 - 2025/);
+  assert.equal(result.resumeText.includes("Expires:"), false);
   assert.equal(result.resumeText.includes("EDUCATION"), false);
   assert.equal(result.resumeText.includes("PROJECTS"), false);
   assert.equal(result.resumeText.includes("LANGUAGES"), false);
@@ -58,7 +59,12 @@ test("strict nested validation rejects malformed, legacy and oversized output", 
 
 test("AI job metadata must be present, typed and bounded; exports retain the existing content contract", () => {
   const { parseOptimizationOutput } = require("../dist/ai/resume.schema");
-  const value = { ...output, companyName: " Example ", jobTitle: " Engineer " };
+  const value = {
+    ...output,
+    coverLetter: "Dear Hiring Team, my reporting experience fits this role.",
+    companyName: " Example ",
+    jobTitle: " Engineer ",
+  };
   assert.equal(
     parseOptimizationOutput(JSON.stringify(value)).companyName,
     "Example",
@@ -66,6 +72,8 @@ test("AI job metadata must be present, typed and bounded; exports retain the exi
   for (const bad of [
     output,
     { ...value, jobTitle: null },
+    { ...value, coverLetter: "" },
+    { ...value, coverLetter: "x".repeat(3001) },
     { ...value, companyName: "x".repeat(161) },
   ])
     assert.throws(() => parseOptimizationOutput(JSON.stringify(bad)));

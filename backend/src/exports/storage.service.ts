@@ -115,7 +115,11 @@ export class StorageService {
       client.destroy();
     }
   }
-  async download(key: string, format: DocumentFormat) {
+  async download(
+    key: string,
+    format: DocumentFormat,
+    name: "resume" | "cover-letter" = "resume",
+  ) {
     const { client, bucket } = this.client();
     try {
       await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }), {
@@ -134,7 +138,7 @@ export class StorageService {
           Key: key,
           ResponseContentType: MIME[format],
           ResponseContentDisposition:
-            'attachment; filename="resume.' + format + '"',
+            'attachment; filename="' + name + "." + format + '"',
           ResponseCacheControl: "private, no-store",
         }),
         { expiresIn },

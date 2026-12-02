@@ -90,7 +90,7 @@ export function OptimizerForm() {
         if (jobUrl) upload.append("jobUrl", jobUrl);
         const customPrompt = String(data.get("customPrompt") ?? "").trim();
         if (customPrompt) upload.append("customPrompt", customPrompt);
-        setStage("Astra is tailoring your resume…");
+        setStage("Astra is tailoring your resume and cover letter…");
         const response = await apiRequest<OptimizationResponse>(
           "optimizations",
           {
@@ -328,7 +328,7 @@ export function OptimizerForm() {
       <p className="preview-note" role="status">
         {loading
           ? stage
-          : "One Astra call per optimization · Generate Word/PDF from saved History"}
+          : "Resume + cover letter in one Astra call · Generate Word/PDF from saved History"}
       </p>
     </form>
   );

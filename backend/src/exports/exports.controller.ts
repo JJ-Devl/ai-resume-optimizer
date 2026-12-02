@@ -30,6 +30,19 @@ export class ExportsController {
       );
     return this.exports.download(id, format);
   }
+  @Get(":id/cover-letter/:format")
+  @Header("Cache-Control", "no-store")
+  coverLetter(
+    @Param("id", new ParseUUIDPipe({ version: "4" })) id: string,
+    @Param("format") format: string,
+  ) {
+    if (format !== "pdf" && format !== "docx")
+      throw new HttpException(
+        { code: "INVALID_DOCUMENT_FORMAT", message: "Choose pdf or docx." },
+        400,
+      );
+    return this.exports.download(id, format, true);
+  }
   @Delete(":id")
   @Header("Cache-Control", "no-store")
   remove(@Param("id", new ParseUUIDPipe({ version: "4" })) id: string) {

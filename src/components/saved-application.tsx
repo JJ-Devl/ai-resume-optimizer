@@ -5,6 +5,7 @@ import {
   getApplication,
   generateDocuments,
   getDocumentDownload,
+  getCoverLetterDownload,
   deleteApplication,
 } from "@/lib/api";
 import { useRouter } from "next/navigation";
@@ -41,7 +42,9 @@ export function SavedApplication({ id }: { id: string }) {
       active = false;
     };
   }, [id, revision]);
-  async function act(action: "generate" | "pdf" | "docx" | "delete") {
+  async function act(
+    action: "generate" | "pdf" | "docx" | "cover-pdf" | "cover-docx" | "delete",
+  ) {
     if (operation) return;
     if (
       action === "delete" &&
@@ -59,7 +62,13 @@ export function SavedApplication({ id }: { id: string }) {
         router.push("/history");
         router.refresh();
       } else {
-        const { url } = await getDocumentDownload(id, action);
+        const { url } =
+          action === "cover-pdf" || action === "cover-docx"
+            ? await getCoverLetterDownload(
+                id,
+                action === "cover-pdf" ? "pdf" : "docx",
+              )
+            : await getDocumentDownload(id, action);
         window.location.assign(url);
       }
     } catch (error) {
@@ -122,7 +131,39 @@ export function SavedApplication({ id }: { id: string }) {
             {record.documents.error && (
               <p role="status">{record.documents.error}</p>
             )}
+            {record.optimized.coverLetter ? (
+              <p>
+                Generates both your resume and cover letter in Word and PDF.
+              </p>
+            ) : (
+              <p>
+                This older application has no saved cover letter. Resume
+                downloads remain available.
+              </p>
+            )}
             <div className="document-buttons">
+              {record.optimized.coverLetter && (
+                <>
+                  <button
+                    className="secondary-button"
+                    disabled={
+                      Boolean(operation) || record.documents.status !== "ready"
+                    }
+                    onClick={() => void act("cover-docx")}
+                  >
+                    Download cover letter Word
+                  </button>
+                  <button
+                    className="secondary-button"
+                    disabled={
+                      Boolean(operation) || record.documents.status !== "ready"
+                    }
+                    onClick={() => void act("cover-pdf")}
+                  >
+                    Download cover letter PDF
+                  </button>
+                </>
+              )}
               <button
                 className="secondary-button"
                 disabled={
@@ -190,7 +231,15 @@ export function SavedApplication({ id }: { id: string }) {
             <summary>Job description and posting URL</summary>
             <pre>{record.jobDescription}</pre>
             {record.jobUrl && /^https?:\/\//i.test(record.jobUrl) && (
-              <p><a href={record.jobUrl} target="_blank" rel="noopener noreferrer">View job posting ↗</a></p>
+              <p>
+                <a
+                  href={record.jobUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  View job posting ↗
+                </a>
+              </p>
             )}
           </details>
           <details>

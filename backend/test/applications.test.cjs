@@ -28,6 +28,7 @@ test("real application HTTP history persists structured content across restarts"
   let calls = 0;
   const optimized = {
     ...parseResumeOutput(JSON.stringify(output)),
+    coverLetter: "Dear Hiring Team, my reporting experience fits this role.",
     model: "gpt-6-astra",
     usage: { inputTokens: 120, outputTokens: 80, reasoningTokens: 20 },
   };
@@ -95,6 +96,7 @@ test("real application HTTP history persists structured content across restarts"
           output.resume.certificationsAndAwards,
         );
         assert.equal(detail.optimized.resumeText, optimized.resumeText);
+        assert.equal(detail.optimized.coverLetter, optimized.coverLetter);
         assert.match(detail.jobDescription, /SQL reporting/);
         assert.match(detail.original.text, /Prepared weekly reports/);
         assert.deepEqual(detail.optimized.usage, optimized.usage);
@@ -139,6 +141,7 @@ test("real application HTTP history persists structured content across restarts"
           await fetch(base + "/api/optimizations/" + first.application.id)
         ).json();
         assert.equal(detail.optimized.resumeText, optimized.resumeText);
+        assert.equal(detail.optimized.coverLetter, optimized.coverLetter);
         assert.equal(
           (await (await fetch(base + "/api/optimizations")).json()).items
             .length,
@@ -258,6 +261,7 @@ test("real application HTTP history persists structured content across restarts"
         const detail = await app.get(DatabaseService).getApplication(id);
         assert.equal(detail.applied, true);
         assert.equal(detail.optimized.resumeText, optimized.resumeText);
+        assert.equal(detail.optimized.coverLetter, optimized.coverLetter);
         assert.equal(detail.documents.status, "not_generated");
         assert.equal((await change({ applied: false })).status, 200);
         assert.equal(

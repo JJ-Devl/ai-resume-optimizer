@@ -84,12 +84,14 @@ export const RESUME_SCHEMA = object({
   skillsAdded: array(text),
 });
 export const OPTIMIZATION_SCHEMA = object({
+  coverLetter: text,
   ...RESUME_SCHEMA.properties,
   companyName: text,
   jobTitle: text,
 });
 export type StructuredResume = Infer<typeof RESUME_CONTENT_SCHEMA>;
 export interface OptimizedResume {
+  coverLetter?: string | null;
   companyName?: string;
   jobTitle?: string;
   resume: StructuredResume;
@@ -192,12 +194,7 @@ export function renderResumeText(resume: StructuredResume): string {
     "CERTIFICATIONS & AWARDS",
     resume.certificationsAndAwards.map((e) =>
       clean([
-        line([
-          e.name,
-          e.issuer,
-          e.date,
-          e.expiryDate.trim() ? "Expires: " + e.expiryDate.trim() : "",
-        ]),
+        line([e.name, e.issuer, clean([e.date, e.expiryDate]).join(" - ")]),
         bullets(e.details),
       ]).join("\n"),
     ),
@@ -226,13 +223,15 @@ export function parseOptimizationOutput(text: string): OptimizedResume {
   const value: unknown = JSON.parse(text);
   if (!validate(value, OPTIMIZATION_SCHEMA))
     throw new Error("Invalid optimization");
-  const { companyName, jobTitle, ...content } = value as Infer<
+  const { companyName, jobTitle, coverLetter, ...content } = value as Infer<
     typeof OPTIMIZATION_SCHEMA
   >;
+  if (!coverLetter.trim()) throw new Error("Missing cover letter");
   if (companyName.trim().length > 160 || jobTitle.trim().length > 160)
     throw new Error("Invalid job metadata");
   return {
     ...parseResumeOutput(JSON.stringify(content)),
+    coverLetter: coverLetter.trim(),
     companyName: companyName.trim(),
     jobTitle: jobTitle.trim(),
   };

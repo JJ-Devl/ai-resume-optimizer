@@ -54,6 +54,8 @@ async function main() {
       { jobDescription: "Company: Export Test\nRole: Developer" },
       {
         ...parseResumeOutput(JSON.stringify(output)),
+        coverLetter:
+          "Dear Hiring Team, my reporting experience fits this role. I would welcome a discussion. Sincerely, Sample Candidate",
         model: "synthetic-test",
         usage: { inputTokens: 0, outputTokens: 0, reasoningTokens: 0 },
       },
@@ -70,15 +72,27 @@ async function main() {
       const record = await response.json();
       assert.equal(record.documents.status, "ready");
     };
-    const link = async (format) => {
-      const response = await fetch(endpoint + "/documents/" + format);
+    const link = async (format, cover = false) => {
+      const response = await fetch(
+        endpoint + (cover ? "/cover-letter/" : "/documents/") + format,
+      );
       assert.equal(response.status, 200);
       return (await response.json()).url;
     };
     await generate();
-    const urls = { docx: await link("docx"), pdf: await link("pdf") };
-    for (const format of ["docx", "pdf"]) {
-      const response = await fetch(urls[format]);
+    const urls = {
+      docx: await link("docx"),
+      pdf: await link("pdf"),
+      coverDocx: await link("docx", true),
+      coverPdf: await link("pdf", true),
+    };
+    for (const [name, format] of [
+      ["docx", "docx"],
+      ["pdf", "pdf"],
+      ["coverDocx", "docx"],
+      ["coverPdf", "pdf"],
+    ]) {
+      const response = await fetch(urls[name]);
       assert.equal(response.status, 200);
       assert.match(
         response.headers.get("content-disposition") || "",
@@ -105,9 +119,14 @@ async function main() {
       assert.equal(response.status, 404);
     }
     console.log(
-      "PASS: regeneration replaces the pair and removes old files without calling AI.",
+      "PASS: regeneration replaces all four files and removes old files without calling AI.",
     );
-    const finalUrls = [await link("docx"), await link("pdf")];
+    const finalUrls = [
+      await link("docx"),
+      await link("pdf"),
+      await link("docx", true),
+      await link("pdf", true),
+    ];
     assert.equal((await fetch(endpoint, { method: "DELETE" })).status, 200);
     assert.equal((await fetch(endpoint)).status, 404);
     for (const url of finalUrls) {
@@ -117,7 +136,7 @@ async function main() {
     }
     id = null;
     console.log(
-      "PASS: deletion removes both stored files, export manifest and history record.",
+      "PASS: deletion removes all four stored files, export manifest and history record.",
     );
   } finally {
     let clean = true;

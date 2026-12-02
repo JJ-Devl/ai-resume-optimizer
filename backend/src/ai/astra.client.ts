@@ -56,6 +56,8 @@ export class AstraClient {
           instructions,
           input: JSON.stringify({
             resumeText,
+            companyName: input.companyName?.trim() || "",
+            jobTitle: input.jobTitle?.trim() || "",
             jobDescription: input.jobDescription,
             customPrompt: input.customPrompt ?? "",
             jobUrl: input.jobUrl ?? "",

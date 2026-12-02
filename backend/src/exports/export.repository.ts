@@ -86,7 +86,12 @@ export class ExportRepository {
       where: { id, state: { not: "ready" } },
     });
   }
-  async begin(id: string, token: string, templateVersion: string) {
+  async begin(
+    id: string,
+    token: string,
+    templateVersion: string,
+    coverLetter = false,
+  ) {
     await this.assertLease(id, token);
     const batch = randomUUID();
     return this.database.prisma.documentExport.create({
@@ -96,6 +101,12 @@ export class ExportRepository {
         templateVersion,
         docxKey: "applications/" + id + "/" + batch + "/resume.docx",
         pdfKey: "applications/" + id + "/" + batch + "/resume.pdf",
+        coverDocxKey: coverLetter
+          ? "applications/" + id + "/" + batch + "/cover-letter.docx"
+          : null,
+        coverPdfKey: coverLetter
+          ? "applications/" + id + "/" + batch + "/cover-letter.pdf"
+          : null,
       },
     });
   }

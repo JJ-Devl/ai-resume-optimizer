@@ -16,7 +16,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { parseResumeOutput, type StructuredResume } from "../ai/resume.schema";
 
-export const TEMPLATE_VERSION = "classic-v2";
+export const TEMPLATE_VERSION = "classic-v3";
 const execute = promisify(execFile);
 const nonempty = (items: string[]) =>
   items.map((s) => s.trim()).filter(Boolean);
@@ -80,8 +80,14 @@ export function buildResumeDocx(resume: StructuredResume): Promise<Buffer> {
   paragraph("Location: " + resume.contact.location.trim());
   paragraph("Phone number: " + resume.contact.phone.trim());
   paragraph("Email address: " + resume.contact.email.trim());
-  paragraph("GitHub: " + links.filter((link) => platform(link) === "github").join(" | "));
-  paragraph("LinkedIn: " + links.filter((link) => platform(link) === "linkedin").join(" | "));
+  paragraph(
+    "GitHub: " +
+      links.filter((link) => platform(link) === "github").join(" | "),
+  );
+  paragraph(
+    "LinkedIn: " +
+      links.filter((link) => platform(link) === "linkedin").join(" | "),
+  );
   links.filter((link) => !platform(link)).forEach((link) => paragraph(link));
   if (resume.summary.trim()) {
     heading("PROFESSIONAL SUMMARY");
@@ -136,12 +142,7 @@ export function buildResumeDocx(resume: StructuredResume): Promise<Buffer> {
     heading("CERTIFICATIONS & AWARDS");
     resume.certificationsAndAwards.forEach((e) => {
       paragraph(
-        line([
-          e.name,
-          e.issuer,
-          e.date,
-          e.expiryDate ? "Expires: " + e.expiryDate : "",
-        ]),
+        line([e.name, e.issuer, nonempty([e.date, e.expiryDate]).join(" - ")]),
         true,
         e.details.length > 0,
       );
@@ -194,6 +195,39 @@ export function buildResumeDocx(resume: StructuredResume): Promise<Buffer> {
     }),
   );
 }
+export function buildCoverLetterDocx(coverLetter: string): Promise<Buffer> {
+  return Packer.toBuffer(
+    new Document({
+      styles: {
+        default: {
+          document: {
+            run: { font: "Arial", size: 22, color: "000000" },
+            paragraph: { spacing: { line: 276, after: 180 } },
+          },
+        },
+      },
+      sections: [
+        {
+          properties: {
+            page: {
+              size: { width: 12240, height: 15840 },
+              margin: {
+                top: 1080,
+                bottom: 1080,
+                left: 1080,
+                right: 1080,
+              },
+            },
+          },
+          children: coverLetter
+            .split(String.fromCharCode(10))
+            .filter((text) => text.trim())
+            .map((text) => new Paragraph({ text, widowControl: true })),
+        },
+      ],
+    }),
+  );
+}
 @Injectable()
 export class ResumeRenderer {
   private active = false;
@@ -220,7 +254,7 @@ export class ResumeRenderer {
     }
     return "soffice";
   }
-  async render(value: unknown) {
+  async render(value: unknown, coverLetter?: string) {
     if (this.active)
       throw new HttpException(
         {
@@ -237,7 +271,9 @@ export class ResumeRenderer {
       const { resume } = parseResumeOutput(
         JSON.stringify({ resume: value, changes: [], skillsAdded: [] }),
       );
-      const docx = await buildResumeDocx(resume);
+      const docx = coverLetter
+        ? await buildCoverLetterDocx(coverLetter)
+        : await buildResumeDocx(resume);
       directory = await mkdtemp(join(tmpdir(), "resume-export-"));
       await writeFile(join(directory, "resume.docx"), docx);
       await execute(

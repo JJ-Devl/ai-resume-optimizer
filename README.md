@@ -351,3 +351,17 @@ Apply the new additive migration with npm run db:deploy before starting the upda
 backend. Existing applications start in Generated; saved content and files are retained.
 PATCH /api/optimizations/:id/status accepts { "applied": true } or false.
 GET /api/optimizations?status=generated (or applied) filters before the 50-record limit.
+
+## Cover letters
+
+New optimizations return a resume and a tailored cover letter in the same paid AI
+request. The letter opens with relevant experience, supports fit with evidence,
+and avoids invented achievements. Both are saved and previewed in History.
+Generate Word/PDF creates separate resume and cover-letter files; regeneration
+uses saved content without an AI call. All files share the existing tracked
+upload, replacement and deletion workflow. Older applications have no cover
+letter and keep their existing resume-only exports.
+
+Run npm run db:deploy for the additive cover-letter migration. AI output includes
+a required nonempty coverLetter string of at most 3000 characters. Cover-letter
+download routes are /api/optimizations/:id/cover-letter/docx and /pdf.
